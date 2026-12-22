@@ -1,0 +1,10 @@
+langchain
+langchain-core
+langchain-openai
+langchain-community
+langchain-experimental
+langchain-neo4j
+neo4j
+python-dotenv
+beautifulsoup4
+requests

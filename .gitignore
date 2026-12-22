@@ -1,0 +1,64 @@
+
+# Python cache files
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+venv312/
+.venv/
+env/
+ENV/
+
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+
+# Python build and distribution files
+build/
+dist/
+*.egg-info/
+*.egg
+
+# VS Code settings
+.vscode/
+
+# PyCharm settings
+.idea/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Testing and coverage files
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# GenAI model files
+*.safetensors
+*.gguf
+*.pt
+*.pth
+
+# Local databases and vector stores
+*.sqlite3
+chroma_db/
+faiss_index/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Generated FAISS vector store
+my_store/
