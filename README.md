@@ -1,6 +1,6 @@
 # Tamil Nadu Farmer Schemes — Knowledge Graph RAG
 
-A beginner-friendly Knowledge Graph Retrieval-Augmented Generation (RAG) application built with Python, LangChain, OpenAI and Neo4j AuraDB. The application retrieves scheme information from the Tamil Nadu Government portal, constructs a knowledge graph and answers questions using stored graph relationships and the original source documents.
+A beginner-friendly Knowledge Graph Retrieval-Augmented Generation (RAG) application built with Python, LangChain, OpenAI, Neo4j AuraDB and Streamlit. The application retrieves scheme information from the Tamil Nadu Government portal, constructs a knowledge graph and answers questions using stored graph relationships and the original source documents. Users can interact with the application through a locally hosted Streamlit frontend or the original command-line interface.
 
 ## Project objective
 
@@ -19,10 +19,13 @@ flowchart TD
     C --> D[Entity Extraction]
     D --> E[Relationship Mapping]
     E --> F[(Neo4j AuraDB)]
-    F --> G[Cypher Graph Query]
-    G --> H[Graph context and original source text]
+    U[User] --> S[Streamlit Frontend or CLI]
+    S --> G[Cypher Graph Query]
+    G --> F
+    F --> H[Graph context and original source text]
     H --> I[GPT-4o-mini Answer Generation]
     I --> J[Answer with source URL]
+    J --> S
 ```
 
 - **Document loading:** Requests and BeautifulSoup collect individual scheme URLs; LangChain WebBaseLoader loads the pages.
@@ -31,6 +34,7 @@ flowchart TD
 - **Graph storage:** Neo4j AuraDB stores the graph and original source documents.
 - **Graph query:** Cypher retrieves relevant scheme information.
 - **Answer generation:** A LangChain prompt, GPT-4o-mini and StrOutputParser generate a source-grounded response.
+- **Frontend:** Streamlit displays all available schemes from Neo4j, accepts a question, and shows the generated answer, source reference and retrieved relationships.
 
 ## Technology stack
 
@@ -46,7 +50,7 @@ flowchart TD
 | Query language | Cypher |
 | Answer pipeline | ChatPromptTemplate, ChatOpenAI, StrOutputParser |
 | Credential management | python-dotenv |
-| User interface | Command-line interface |
+| User interface | Streamlit (local web application) and command-line interface |
 
 ## Project structure
 
@@ -66,6 +70,8 @@ tn_farmer_kg/
 ├── graph_storage.py         # Process and store scheme graph documents
 ├── graph_query.py           # Retrieve graph context using Cypher
 ├── graph_answer.py          # Generate answers using retrieved information
+├── streamlit_app.py         # Locally hosted web interface
+├── streamlit_kg_rag.webp     # Optional screenshot for this README
 ├── requirements.txt
 └── README.md
 ```
@@ -89,7 +95,13 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-The included requirements file lists the direct project dependencies. Exact versions from the original Windows environment were not recorded here. To reproduce that environment, run the following in the original activated virtual environment and use the resulting pinned file instead:
+If your requirements file was created before adding the frontend, install Streamlit separately:
+
+```cmd
+python -m pip install streamlit
+```
+
+To capture the exact installed package versions, including Streamlit, run the following in the working project's activated virtual environment:
 
 ```cmd
 python -m pip freeze > requirements.txt
@@ -194,6 +206,30 @@ python graph_answer.py
 
 Enter the scheme name and a question. The application queries Neo4j for related entities, retrieves the original source document, and sends both to GPT-4o-mini to generate an answer with source attribution.
 
+### Step 7 — Launch the Streamlit frontend locally
+
+Make sure the 53 scheme records have already been stored in Neo4j and the .env file is configured. You do not need to scrape the portal or rebuild the graph again to use the frontend.
+
+```cmd
+python -m streamlit run streamlit_app.py --server.address 127.0.0.1
+```
+
+Open [http://localhost:8501](http://localhost:8501) in your browser.
+
+1. Select a scheme from the dropdown. The list is retrieved directly from Neo4j AuraDB.
+2. Enter a question about the selected scheme.
+3. Click **Get Answer**.
+4. Review the generated answer and follow the official source link.
+5. Expand **View retrieved graph relationships** to inspect the graph context.
+
+The interface runs locally, while Neo4j AuraDB and the OpenAI API are accessed remotely. Press Ctrl+C in the terminal to stop the application.
+
+### Frontend screenshot
+
+![Tamil Nadu Scheme Assistant — verified local Streamlit run](streamlit_kg_rag.webp)
+
+The screenshot from the completed implementation shows 53 available scheme records, the selected Distribution of Gypsum - Oil Seeds scheme, a beneficiary question, the generated answer, its official source link and the graph relationship viewer. To render the image on GitHub, place the captured streamlit_kg_rag.webp file alongside this README and commit it to the repository.
+
 ## Implementation results
 
 | Check | Recorded result |
@@ -204,7 +240,9 @@ Enter the scheme name and a question. The application queries Neo4j for related 
 | Graph documents processed | 53 |
 | Graph storage failures | 0 |
 | Unique scheme records verified in Neo4j | 53 |
-| Sample answer generation runs | 2 successful executions |
+| Sample CLI answer generation runs | 2 successful executions |
+| Streamlit local frontend | Successfully launched and tested |
+| Scheme records displayed in frontend | 53 |
 
 Example terminal outputs recorded during development:
 
@@ -226,6 +264,17 @@ The benefits provided under the "Training to Farmers" scheme include grants for 
 Source: https://www.tn.gov.in/scheme_details.php?id=MTU2Ng==
 ```
 
+Example Streamlit test recorded during development:
+
+```text
+Selected scheme: Distribution of Gypsum - Oil Seeds
+Question: who are the beneficiaries of this scheme
+
+The beneficiaries of the Distribution of Gypsum - Oil Seeds scheme are farmers.
+
+The interface displayed a link to the original government scheme page.
+```
+
 These are observed application outputs, not independent verification of eligibility or current scheme availability.
 
 ## Key learnings
@@ -236,10 +285,11 @@ These are observed application outputs, not independent verification of eligibil
 - Neo4j stores relationships that can be queried through Cypher.
 - Saving original source text helps an LLM answer questions when graph extraction omits details.
 - Source URLs help users review the information used to generate an answer.
+- Streamlit can expose the same existing graph retrieval and answer-generation logic through a beginner-friendly web interface.
 
 ## Current limitations
 
-- The user must enter the exact scheme name, with capitalization ignored, before asking a question.
+- The command-line interface requires an exact scheme name (capitalization ignored). The Streamlit interface lets the user choose a scheme from the available records. Cross-scheme questions are not yet supported.
 - Some LLM-extracted entities and relationships have duplicates or classification errors. Repeated imports can retain alternative LLM-generated relationships.
 - The portal listing includes some MSME schemes, and the project intentionally retains every listed entry.
 - Successful extraction and storage do not establish that every field or generated answer is accurate. Check the original scheme page for current eligibility, benefits and availability.
@@ -250,7 +300,7 @@ These are observed application outputs, not independent verification of eligibil
 
 - Improve relationship deduplication and extraction validation.
 - Support partial scheme-name matching and cross-scheme questions.
-- Add a simple user interface with Streamlit.
+- Improve the Streamlit experience with question suggestions and conversation history.
 - Schedule periodic source updates and validate answer accuracy.
 
 ## Acknowledgements
